@@ -19,7 +19,7 @@ describe("Admin API Integration Tests", () => {
     const adminEmail = `admin.user.${suffix}@example.com`;
     const normalEmail = `normal.user.${suffix}@example.com`;
     const managedEmail = `managed.user.${suffix}@example.com`;
-    const password = "password123";
+    const password = "Password123";
 
     let adminToken = "";
     let normalToken = "";

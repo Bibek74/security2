@@ -7,8 +7,8 @@ describe("Auth API More Integration Tests", () => {
     const suffix = uniqueSuffix("auth-more");
     const email = `auth.more.${suffix}@example.com`;
     const name = `Auth More ${suffix}`;
-    const password = "password123";
-    const nextPassword = "password456";
+    const password = "Password123";
+    const nextPassword = "Password456";
 
     afterAll(async () => {
         await cleanupUserByEmail(email);

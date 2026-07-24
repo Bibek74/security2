@@ -11,6 +11,7 @@ import {
 } from "../validators/validation.js";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { logger } from "../utils/logger.js";
 
 export class AuthController {
     private mailTransporter: nodemailer.Transporter | null = null;
@@ -24,13 +25,14 @@ export class AuthController {
         const from = process.env.SMTP_FROM || user || "no-reply@blogify.local";
 
         if (process.env.NODE_ENV === "test") {
-            console.log(`Password reset OTP for ${email}: ${otp}`);
             return;
         }
 
         if ((!host && !service) || !user || !pass) {
             if (process.env.NODE_ENV !== "production") {
-                console.log(`Password reset OTP for ${email}: ${otp}`);
+                logger.warn("password_reset_email_skipped", {
+                    reason: "email_service_not_configured"
+                });
                 return;
             }
             throw new Error("Email service is not configured");

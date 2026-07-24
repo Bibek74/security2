@@ -8,8 +8,8 @@ describe("Auth API Integration Tests", () => {
         lastname: "User",
         email: "test@example.com",
         username: "testuser",
-        password: "password123",
-        confirmPassword: "password123"
+        password: "Password123",
+        confirmPassword: "Password123"
     };
 
     beforeAll(async () => {

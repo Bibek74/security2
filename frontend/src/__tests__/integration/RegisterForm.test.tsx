@@ -48,6 +48,9 @@ describe("RegisterForm", () => {
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByLabelText("Confirm Password")).toBeInTheDocument();
+    expect(
+      screen.getByText("Use at least 6 characters with uppercase and lowercase letters."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
   });
@@ -75,11 +78,27 @@ describe("RegisterForm", () => {
 
     await user.type(screen.getByLabelText("Name"), "Test User");
     await user.type(screen.getByLabelText("Email"), "test@example.com");
-    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.type(screen.getByLabelText("Password"), "Password123");
     await user.type(screen.getByLabelText("Confirm Password"), "different123");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Passwords do not match")).toBeInTheDocument();
+    expect(mockHandleRegister).not.toHaveBeenCalled();
+  });
+
+  it("requires uppercase and lowercase letters in the password", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+
+    await user.type(screen.getByLabelText("Name"), "Test User");
+    await user.type(screen.getByLabelText("Email"), "test@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.type(screen.getByLabelText("Confirm Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByText("Password must include at least one uppercase letter"),
+    ).toBeInTheDocument();
     expect(mockHandleRegister).not.toHaveBeenCalled();
   });
 
@@ -94,16 +113,16 @@ describe("RegisterForm", () => {
 
     await user.type(screen.getByLabelText("Name"), "Test User");
     await user.type(screen.getByLabelText("Email"), "test@example.com");
-    await user.type(screen.getByLabelText("Password"), "password123");
-    await user.type(screen.getByLabelText("Confirm Password"), "password123");
+    await user.type(screen.getByLabelText("Password"), "Password123");
+    await user.type(screen.getByLabelText("Confirm Password"), "Password123");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => {
       expect(mockHandleRegister).toHaveBeenCalledWith({
         name: "Test User",
         email: "test@example.com",
-        password: "password123",
-        confirmPassword: "password123",
+        password: "Password123",
+        confirmPassword: "Password123",
       });
       expect(mockPush).toHaveBeenCalledWith("/login");
       expect(mockSuccess).toHaveBeenCalledWith("Account created successfully!");
@@ -121,8 +140,8 @@ describe("RegisterForm", () => {
 
     await user.type(screen.getByLabelText("Name"), "Test User");
     await user.type(screen.getByLabelText("Email"), "test@example.com");
-    await user.type(screen.getByLabelText("Password"), "password123");
-    await user.type(screen.getByLabelText("Confirm Password"), "password123");
+    await user.type(screen.getByLabelText("Password"), "Password123");
+    await user.type(screen.getByLabelText("Confirm Password"), "Password123");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => {

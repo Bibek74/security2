@@ -82,6 +82,7 @@ export default function RegisterForm() {
             id="password"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
+            aria-describedby="password-requirements"
             className="h-11 w-full rounded-lg border border-white/15 bg-black/50 px-4 pr-11 text-sm font-medium text-white outline-none placeholder-white/60 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/40"
             {...register("password")}
             placeholder="••••••"
@@ -104,6 +105,9 @@ export default function RegisterForm() {
             )}
           </button>
         </div>
+        <p id="password-requirements" className="text-xs text-white/70">
+          Use at least 6 characters with uppercase and lowercase letters.
+        </p>
         {errors.password?.message && (
           <p className="text-xs text-red-300">{errors.password.message}</p>
         )}

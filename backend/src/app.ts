@@ -7,6 +7,7 @@ import profileRouter from "../routes/profileRoute";
 import postRouter from "../routes/postRoute";
 import adminRouter from "../routes/adminRoute";
 import { errorHandler } from "../middlewares/errorHandler";
+import { activityLogger } from "../middlewares/activityLogger";
 
 dotenv.config();
 
@@ -14,6 +15,7 @@ const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(activityLogger);
 app.use("/uploads", express.static("uploads"));
 
 app.use(

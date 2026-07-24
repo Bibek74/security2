@@ -1,10 +1,15 @@
 import { z } from "zod";
 
+const strongPassword = (label = "Password") => z.string()
+    .min(6, `${label} must be at least 6 characters`)
+    .regex(/[A-Z]/, `${label} must include at least one uppercase letter`)
+    .regex(/[a-z]/, `${label} must include at least one lowercase letter`);
+
 // Auth Validation Schemas
 export const signupSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: strongPassword(),
     role: z.enum(["user", "admin"]).optional().default("user")
 });
 
@@ -15,7 +20,7 @@ export const loginSchema = z.object({
 
 export const updatePasswordSchema = z.object({
     current_password: z.string().min(1, "Current password is required"),
-    new_password: z.string().min(6, "New password must be at least 6 characters"),
+    new_password: strongPassword("New password"),
     confirm_new_password: z.string().min(6, "Confirm password must be at least 6 characters")
 });
 
@@ -26,7 +31,7 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z.object({
     email: z.string().email("Invalid email address"),
     token: z.string().regex(/^\d{4}$/, "A valid 4-digit code is required"),
-    new_password: z.string().min(6, "New password must be at least 6 characters"),
+    new_password: strongPassword("New password"),
     confirm_new_password: z.string().min(6, "Confirm password must be at least 6 characters")
 });
 

@@ -8,6 +8,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { DBconnection } from "./db/db.js";
+import { activityLogger } from "./middlewares/activityLogger.js";
+import { logger } from "./utils/logger.js";
 
 const app = express();
 
@@ -15,6 +17,7 @@ dotenv.config();
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(activityLogger);
 
 // Serve static files from uploads folder
 app.use("/uploads", express.static("uploads"));
@@ -40,5 +43,5 @@ await DBconnection();
 
 app.listen(PORT, () => {
 
-    console.log(`Server is running on the port ${PORT}`);
+    logger.info("server_started", { port: PORT });
 });

@@ -20,7 +20,7 @@ describe("Post API Integration Tests", () => {
     const otherEmail = `post.other.${suffix}@example.com`;
     const adminEmail = `post.admin.${suffix}@example.com`;
 
-    const password = "password123";
+    const password = "Password123";
 
     let ownerToken = "";
     let otherToken = "";

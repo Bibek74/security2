@@ -7,7 +7,7 @@ import { authHeader, cleanupUserByEmail, loginUser, registerUser, uniqueSuffix }
 describe("Profile API Integration Tests", () => {
     const suffix = uniqueSuffix("profile");
     const email = `profile.user.${suffix}@example.com`;
-    const password = "password123";
+    const password = "Password123";
     const updatedEmail = `profile.updated.${suffix}@example.com`;
 
     let token = "";
