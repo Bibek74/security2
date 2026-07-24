@@ -19,6 +19,7 @@ export interface ForgotPasswordFormData {
 }
 
 export interface ResetPasswordFormData {
+  email: string;
   token: string;
   new_password: string;
   confirm_new_password: string;
@@ -93,7 +94,9 @@ export const loginUser = async (data: LoginFormData): Promise<LoginResponse> => 
 
 export const forgotPassword = async (data: ForgotPasswordFormData): Promise<BasicResponse> => {
   try {
-    const res = await axiosInstance.post<BasicResponse>(API.AUTH.FORGOT_PASSWORD, data);
+    const res = await axiosInstance.post<BasicResponse>(API.AUTH.FORGOT_PASSWORD, data, {
+      timeout: 20000,
+    });
     return res.data;
   } catch (err: unknown) {
     let message = "Failed to request password reset";

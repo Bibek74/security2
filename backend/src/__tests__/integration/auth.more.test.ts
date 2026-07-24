@@ -96,26 +96,27 @@ describe("Auth API More Integration Tests", () => {
         expect(response.headers["set-cookie"]?.join(";")).toContain("auth_token=");
     });
 
-    it("POST /api/auth/forgot-password returns success for unknown email", async () => {
+    it("POST /api/auth/forgot-password rejects an unregistered email", async () => {
         const res = await request(app).post("/api/auth/forgot-password").send({
             email: `nobody.${suffix}@example.com`
         });
 
-        expect(res.status).toBe(200);
-        expect(res.body.success).toBe(true);
+        expect(res.status).toBe(404);
+        expect(res.body.success).toBe(false);
     });
 
-    it("POST /api/auth/forgot-password returns mocked reset token for existing email", async () => {
+    it("POST /api/auth/forgot-password creates a four-digit OTP for an existing email", async () => {
         const res = await request(app).post("/api/auth/forgot-password").send({ email });
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data?.resetToken).toBe("test-uuid-1234-5678-90ab-cdef");
+        expect(res.body.data?.resetToken).toMatch(/^\d{4}$/);
     });
 
     it("POST /api/auth/reset-password returns 400 for invalid token", async () => {
         const res = await request(app).post("/api/auth/reset-password").send({
-            token: "invalid-token",
+            email,
+            token: "0000",
             new_password: nextPassword,
             confirm_new_password: nextPassword
         });

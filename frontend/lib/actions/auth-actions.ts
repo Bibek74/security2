@@ -84,6 +84,7 @@ export const handleForgotPassword = async (formData: { email: string }) => {
 };
 
 export const handleResetPassword = async (formData: {
+  email: string;
   token: string;
   new_password: string;
   confirm_new_password: string;

@@ -24,7 +24,8 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-    token: z.string().min(1, "Reset token is required"),
+    email: z.string().email("Invalid email address"),
+    token: z.string().regex(/^\d{4}$/, "A valid 4-digit code is required"),
     new_password: z.string().min(6, "New password must be at least 6 characters"),
     confirm_new_password: z.string().min(6, "Confirm password must be at least 6 characters")
 });

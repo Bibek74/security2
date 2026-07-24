@@ -9,36 +9,77 @@ import {
     forgotPasswordSchema,
     resetPasswordSchema
 } from "../validators/validation.js";
-import { v4 as uuidv4 } from "uuid";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 
 export class AuthController {
-    private sendPasswordResetEmail = async (email: string, resetLink: string): Promise<void> => {
-        const host = process.env.SMTP_HOST;
-        const port = Number(process.env.SMTP_PORT || 587);
-        const user = process.env.SMTP_USER;
-        const pass = process.env.SMTP_PASS;
-        const from = process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@blogify.local";
+    private mailTransporter: nodemailer.Transporter | null = null;
 
-        if (!host || !user || !pass) {
-            console.log(`Password reset link for ${email}: ${resetLink}`);
+    private sendPasswordResetEmail = async (email: string, otp: string): Promise<void> => {
+        const host = process.env.SMTP_HOST;
+        const service = process.env.EMAIL_SERVICE;
+        const port = Number(process.env.SMTP_PORT || 587);
+        const user = process.env.SMTP_USER || process.env.EMAIL_USER;
+        const pass = process.env.SMTP_PASS || process.env.EMAIL_PASSWORD;
+        const from = process.env.SMTP_FROM || user || "no-reply@blogify.local";
+
+        if (process.env.NODE_ENV === "test") {
+            console.log(`Password reset OTP for ${email}: ${otp}`);
             return;
         }
 
-        const transporter = nodemailer.createTransport({
-            host,
-            port,
-            secure: port === 465,
-            auth: { user, pass }
-        });
+        if ((!host && !service) || !user || !pass) {
+            if (process.env.NODE_ENV !== "production") {
+                console.log(`Password reset OTP for ${email}: ${otp}`);
+                return;
+            }
+            throw new Error("Email service is not configured");
+        }
 
-        await transporter.sendMail({
+        if (!this.mailTransporter) {
+            this.mailTransporter = nodemailer.createTransport(
+                service?.toLowerCase() === "gmail"
+                    ? {
+                        host: "smtp.gmail.com",
+                        port: 587,
+                        secure: false,
+                        auth: { user, pass },
+                        pool: true,
+                        maxConnections: 2,
+                        connectionTimeout: 7000,
+                        greetingTimeout: 7000,
+                        socketTimeout: 10000
+                    }
+                    : service
+                    ? {
+                        service,
+                        auth: { user, pass },
+                        pool: true,
+                        maxConnections: 2,
+                        connectionTimeout: 5000,
+                        greetingTimeout: 5000,
+                        socketTimeout: 10000
+                    }
+                    : {
+                        host,
+                        port,
+                        secure: port === 465,
+                        auth: { user, pass },
+                        pool: true,
+                        maxConnections: 2,
+                        connectionTimeout: 5000,
+                        greetingTimeout: 5000,
+                        socketTimeout: 10000
+                    }
+            );
+        }
+
+        await this.mailTransporter.sendMail({
             from,
             to: email,
-            subject: "Blogify password reset",
-            text: `Use this link to reset your password: ${resetLink}\nThis link expires in 30 minutes.`,
-            html: `<p>Use this link to reset your password:</p><p><a href=\"${resetLink}\">${resetLink}</a></p><p>This link expires in 30 minutes.</p>`
+            subject: "Your Blogify password reset code",
+            text: `Your password reset code is ${otp}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+            html: `<p>Your Blogify password reset code is:</p><p style=\"font-size:28px;font-weight:bold;letter-spacing:6px\">${otp}</p><p>It expires in 10 minutes. If you did not request it, ignore this email.</p>`
         });
     };
 
@@ -140,51 +181,71 @@ export class AuthController {
     forgotPassword = async (req: Request, res: Response): Promise<void> => {
         try {
             const validatedData = forgotPasswordSchema.parse(req.body);
-            const user = await userModel.findOne({ email: validatedData.email });
+            const email = validatedData.email.trim();
+            const user = await userModel
+                .findOne({ email })
+                .collation({ locale: "en", strength: 2 });
 
             if (!user) {
-                res.send({
-                    message: "If an account exists for this email, a reset link has been sent.",
-                    success: true
+                res.status(404).send({
+                    message: "No account is registered with this email address.",
+                    success: false
                 });
                 return;
             }
 
-            const rawToken = uuidv4();
-            const hashedToken = crypto.createHash("sha256").update(rawToken).digest("hex");
+            const otp = crypto.randomInt(1000, 10000).toString();
+            const hashedToken = crypto.createHash("sha256").update(otp).digest("hex");
+            const requestId = crypto.randomUUID();
 
-            user.resetPasswordToken = hashedToken;
-            user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000);
+            user.resetPasswordRequestId = requestId;
             await user.save();
 
-            const frontendBase = process.env.FRONTEND_URL || "http://localhost:3000";
-            const resetLink = `${frontendBase}/reset-password?token=${rawToken}`;
-            const smtpConfigured = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+            // Only make an OTP valid after Gmail has accepted that exact code.
+            // This prevents a failed or overlapping request from invalidating a
+            // code that the user has already received.
+            await this.sendPasswordResetEmail(user.email, otp);
 
-            await this.sendPasswordResetEmail(user.email, resetLink);
+            const updatedUser = await userModel.findOneAndUpdate(
+                { _id: user._id, resetPasswordRequestId: requestId },
+                {
+                    $set: {
+                        resetPasswordToken: hashedToken,
+                        resetPasswordExpires: new Date(Date.now() + 10 * 60 * 1000)
+                    },
+                    $unset: { resetPasswordRequestId: "" }
+                },
+                { new: true }
+            );
+
+            if (!updatedUser) {
+                res.status(409).send({
+                    message: "A newer reset code was requested. Please use the newest email.",
+                    success: false
+                });
+                return;
+            }
 
             const responsePayload: {
                 message: string;
                 success: boolean;
                 data?: {
                     resetToken: string;
-                    resetLink: string;
                 };
             } = {
-                message: "If an account exists for this email, a reset link has been sent.",
+                message: "A four-digit password reset code has been sent to your email.",
                 success: true
             };
 
-            if (process.env.NODE_ENV !== "production" || !smtpConfigured) {
+            if (process.env.NODE_ENV === "test") {
                 responsePayload.data = {
-                    resetToken: rawToken,
-                    resetLink
+                    resetToken: otp
                 };
             }
 
             res.send(responsePayload);
         } catch (err) {
-            res.send({
+            res.status(400).send({
                 message: (err as Error).message ?? "Unknown error",
                 success: false
             });
@@ -194,6 +255,7 @@ export class AuthController {
     resetPassword = async (req: Request, res: Response): Promise<void> => {
         try {
             const validatedData = resetPasswordSchema.parse(req.body);
+            const email = validatedData.email.trim();
 
             if (validatedData.new_password !== validatedData.confirm_new_password) {
                 res.send({
@@ -206,9 +268,10 @@ export class AuthController {
             const hashedToken = crypto.createHash("sha256").update(validatedData.token).digest("hex");
 
             const user = await userModel.findOne({
+                email,
                 resetPasswordToken: hashedToken,
                 resetPasswordExpires: { $gt: new Date() }
-            });
+            }).collation({ locale: "en", strength: 2 });
 
             if (!user) {
                 res.status(400).send({
@@ -224,6 +287,7 @@ export class AuthController {
             user.password = hash;
             user.resetPasswordToken = undefined;
             user.resetPasswordExpires = undefined;
+            user.resetPasswordRequestId = undefined;
             await user.save();
 
             res.send({
@@ -231,7 +295,7 @@ export class AuthController {
                 success: true
             });
         } catch (err) {
-            res.send({
+            res.status(400).send({
                 message: (err as Error).message ?? "Unknown error",
                 success: false
             });

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { handleForgotPassword } from "@/lib/actions/auth-actions";
 
 export default function ForgotPasswordPage() {
@@ -12,31 +12,23 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
-  const [resetLink, setResetLink] = useState("");
-  const [resetToken, setResetToken] = useState("");
+
+  useEffect(() => {
+    router.prefetch("/reset-password");
+  }, [router]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage("");
-    setResetLink("");
-    setResetToken("");
 
     const res = await handleForgotPassword({ email });
     setSuccess(res.success);
     setMessage(res.message);
 
-    const resetLinkFromApi = res.data?.resetLink || "";
-    const resetTokenFromApi = res.data?.resetToken || "";
-    if (res.success && resetTokenFromApi) {
-      setResetToken(resetTokenFromApi);
-    }
-
-    if (res.success && resetLinkFromApi) {
-      setResetLink(resetLinkFromApi);
-      if (resetTokenFromApi) {
-        router.push(`/reset-password?token=${encodeURIComponent(resetTokenFromApi)}`);
-      }
+    if (res.success) {
+      setLoading(false);
+      router.push(`/reset-password?email=${encodeURIComponent(email.trim())}`);
       return;
     }
 
@@ -62,7 +54,7 @@ export default function ForgotPasswordPage() {
             Account Recovery
           </p>
           <h1 className="text-3xl font-extrabold tracking-tight">Forgot password</h1>
-          <p className="text-sm font-medium text-white/85 mt-1 mb-6">Enter your account email to receive a reset link.</p>
+          <p className="text-sm font-medium text-white/85 mt-1 mb-6">Enter your account email to receive a four-digit reset code in Gmail.</p>
 
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -82,33 +74,12 @@ export default function ForgotPasswordPage() {
               <p className={`text-xs ${success ? "text-green-300" : "text-red-300"}`}>{message}</p>
             )}
 
-            {success && resetLink && (
-              <div className="rounded-lg border border-green-400/30 bg-green-500/10 p-3 text-xs text-green-200">
-                <p className="mb-2">Reset link generated:</p>
-                <a href={resetLink} className="underline break-all">{resetLink}</a>
-              </div>
-            )}
-
-            {success && resetToken && !resetLink && (
-              <div className="rounded-lg border border-blue-400/30 bg-blue-500/10 p-3 text-xs text-blue-200">
-                <p className="mb-1">Reset token:</p>
-                <p className="break-all">{resetToken}</p>
-                <button
-                  type="button"
-                  onClick={() => router.push(`/reset-password?token=${encodeURIComponent(resetToken)}`)}
-                  className="mt-2 underline"
-                >
-                  Open reset password form
-                </button>
-              </div>
-            )}
-
             <button
               type="submit"
               disabled={loading}
               className="h-11 w-full rounded-lg bg-amber-300 text-slate-950 text-sm font-semibold hover:bg-amber-200 disabled:opacity-60"
             >
-              {loading ? "Sending..." : "Send reset link"}
+              {loading ? "Sending..." : "Send reset code"}
             </button>
           </form>
 

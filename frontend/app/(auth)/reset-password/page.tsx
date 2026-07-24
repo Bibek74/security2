@@ -4,29 +4,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { handleResetPassword } from "@/lib/actions/auth-actions";
+import { handleForgotPassword, handleResetPassword } from "@/lib/actions/auth-actions";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     const search = new URLSearchParams(window.location.search);
-    setToken(search.get("token") || "");
+    setEmail(search.get("email") || "");
   }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!token) {
+    if (!email || !/^\d{4}$/.test(token)) {
       setSuccess(false);
-      setMessage("Invalid or missing reset token.");
+      setMessage("Enter your email and the four-digit code sent to it.");
       return;
     }
 
@@ -34,6 +36,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     const res = await handleResetPassword({
+      email,
       token,
       new_password: newPassword,
       confirm_new_password: confirmPassword,
@@ -46,6 +49,21 @@ export default function ResetPasswordPage() {
     if (res.success) {
       setTimeout(() => router.push("/login"), 1500);
     }
+  };
+
+  const resendCode = async () => {
+    if (!email) {
+      setSuccess(false);
+      setMessage("Enter your registered email address first.");
+      return;
+    }
+
+    setResending(true);
+    setMessage("");
+    const res = await handleForgotPassword({ email: email.trim() });
+    setSuccess(res.success);
+    setMessage(res.success ? "A new four-digit code was sent to your email." : res.message);
+    setResending(false);
   };
 
   return (
@@ -67,20 +85,44 @@ export default function ResetPasswordPage() {
             Security
           </p>
           <h1 className="text-3xl font-extrabold tracking-tight">Reset password</h1>
-          <p className="text-sm font-medium text-white/85 mt-1 mb-6">Set your new password.</p>
+          <p className="text-sm font-medium text-white/85 mt-1 mb-6">Enter the four-digit code sent to your Gmail, then set your new password.</p>
 
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-white/95" htmlFor="token">Reset token</label>
+              <label className="text-sm font-semibold text-white/95" htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11 w-full rounded-lg border border-white/15 bg-black/50 px-4 text-sm font-medium text-white outline-none placeholder-white/60 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/40"
+                placeholder="you@example.com"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-white/95" htmlFor="token">Four-digit code</label>
               <input
                 id="token"
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]{4}"
+                maxLength={4}
                 required
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 className="h-11 w-full rounded-lg border border-white/15 bg-black/50 px-4 text-sm font-medium text-white outline-none placeholder-white/60 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/40"
-                placeholder="Paste reset token"
+                placeholder="1234"
               />
+              <button
+                type="button"
+                onClick={resendCode}
+                disabled={resending}
+                className="text-xs font-semibold text-amber-200 hover:text-amber-100 hover:underline disabled:opacity-60"
+              >
+                {resending ? "Sending new code..." : "Didn't receive it? Resend code"}
+              </button>
             </div>
 
             <div className="space-y-2">
