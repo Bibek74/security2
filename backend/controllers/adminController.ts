@@ -2,8 +2,33 @@ import { Request, Response } from "express";
 import userModel from "../models/user.js";
 import * as bcrypt from "bcrypt";
 import { signupSchema } from "../validators/validation.js";
+import activityModel from "../models/activity.js";
 
 export class AdminController {
+    getActivity = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const page = Math.max(Number(req.query.page) || 1, 1);
+            const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+            const skip = (page - 1) * limit;
+            const outcome = typeof req.query.outcome === "string" ? req.query.outcome : undefined;
+            const filter = outcome && ["success", "denied", "error", "aborted"].includes(outcome)
+                ? { outcome }
+                : {};
+            const [activity, total] = await Promise.all([
+                activityModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+                activityModel.countDocuments(filter)
+            ]);
+
+            res.json({
+                success: true,
+                data: activity,
+                pagination: { page, limit, total, totalPages: Math.max(Math.ceil(total / limit), 1) }
+            });
+        } catch (err) {
+            res.status(500).json({ message: (err as Error).message ?? "Unknown error", success: false });
+        }
+    };
+
     // Get all users (admin only)
     getAllUsers = async (req: Request, res: Response): Promise<void> => {
         try {
