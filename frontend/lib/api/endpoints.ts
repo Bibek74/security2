@@ -4,7 +4,8 @@ export const API = {
         REGISTER: "/api/auth/signup",
         LOGIN: "/api/auth/login",
         FORGOT_PASSWORD: "/api/auth/forgot-password",
-        RESET_PASSWORD: "/api/auth/reset-password"
+        RESET_PASSWORD: "/api/auth/reset-password",
+        UPDATE_PASSWORD: "/api/auth/update-password"
     },
     POST: {
         ALL: "/api/post/all",

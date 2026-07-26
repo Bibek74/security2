@@ -229,6 +229,16 @@ export default function AdminLayout({
             <span className="font-medium">Blogs</span>
           </Link>
 
+          <Link
+            href="/admin/change-password"
+            className={navItemClass(pathname === "/admin/change-password")}
+          >
+            <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 11-3.75 1H3v4h2v2h2v2h3l2.25-2.25A2 2 0 1015 7z" />
+            </svg>
+            <span className="font-medium">Change Password</span>
+          </Link>
+
           <div className="pt-2">
             <button
               type="button"

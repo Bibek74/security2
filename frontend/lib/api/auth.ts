@@ -25,6 +25,12 @@ export interface ResetPasswordFormData {
   confirm_new_password: string;
 }
 
+export interface ChangePasswordFormData {
+  current_password: string;
+  new_password: string;
+  confirm_new_password: string;
+}
+
 export interface RegisterResponse {
   success: boolean;
   message: string;
@@ -124,6 +130,18 @@ export const resetPassword = async (data: ResetPasswordFormData): Promise<BasicR
       message = err.message;
     }
 
+    throw new Error(message);
+  }
+};
+
+export const changePassword = async (data: ChangePasswordFormData): Promise<BasicResponse> => {
+  try {
+    const res = await axiosInstance.put<BasicResponse>(API.AUTH.UPDATE_PASSWORD, data);
+    return res.data;
+  } catch (err: unknown) {
+    let message = "Failed to change password";
+    if (err instanceof AxiosError && err.response) message = err.response.data?.message || message;
+    else if (err instanceof Error) message = err.message;
     throw new Error(message);
   }
 };

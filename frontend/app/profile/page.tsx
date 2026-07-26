@@ -408,6 +408,15 @@ export default function ProfilePage() {
                             Back
                         </button>
                     )}
+                    <Link
+                        href={profile.role === "admin" ? "/admin/change-password" : "/change-password"}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-amber-300 text-slate-950 rounded-lg hover:bg-amber-200 transition-colors font-semibold"
+                    >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 11-3.75 1H3v4h2v2h2v2h3l2.25-2.25A2 2 0 1015 7z" />
+                        </svg>
+                        Change Password
+                    </Link>
                 </div>
                 <div className="bg-zinc-900/60 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/40 overflow-hidden border border-white/10">
                     {/* Header Section with Bold Gradient */}
