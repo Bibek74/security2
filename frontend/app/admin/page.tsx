@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axiosInstance from "@/lib/api/axios";
 import { useTheme } from "@/lib/theme";
 
-type AdminStatsResponse = {
-  pagination?: {
-    totalUsers?: number;
-    totalPosts?: number;
-  };
+type Activity = {
+  _id: string;
+  actorName?: string;
+  actorRole?: string;
+  method: string;
+  action: string;
+  path: string;
+  status: number;
+  outcome: "success" | "denied" | "error" | "aborted";
+  durationMs: number;
+  createdAt: string;
 };
 
 export default function AdminDashboardPage() {
@@ -18,78 +24,91 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState("");
   const [totalUsers, setTotalUsers] = useState(0);
   const [totalPosts, setTotalPosts] = useState(0);
+  const [activities, setActivities] = useState<Activity[]>([]);
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await axiosInstance.get<AdminStatsResponse>("/api/admin/users?page=1&limit=1");
-        const pagination = response.data?.pagination;
-        setTotalUsers(pagination?.totalUsers ?? 0);
-        setTotalPosts(pagination?.totalPosts ?? 0);
-      } catch (err: unknown) {
-        // @ts-expect-error - axios error shape
-        const serverMsg = err?.response?.data?.message;
-        setError(serverMsg || (err instanceof Error ? err.message : "Failed to load admin stats"));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStats();
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [statsResponse, activityResponse] = await Promise.all([
+        axiosInstance.get("/api/admin/users?page=1&limit=1"),
+        axiosInstance.get("/api/admin/activity?page=1&limit=15"),
+      ]);
+      setTotalUsers(statsResponse.data?.pagination?.totalUsers ?? 0);
+      setTotalPosts(statsResponse.data?.pagination?.totalPosts ?? 0);
+      setActivities(activityResponse.data?.data ?? []);
+    } catch (err: unknown) {
+      const message = err && typeof err === "object" && "response" in err
+        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
+        : undefined;
+      setError(message || (err instanceof Error ? err.message : "Failed to load admin dashboard"));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const avgPostsPerUser = totalUsers > 0 ? (totalPosts / totalUsers).toFixed(1) : "0.0";
+  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
+
+  const card = `rounded-2xl border p-6 shadow-xl ${isDark ? "border-white/15 bg-zinc-900/70" : "border-black/10 bg-white/85"}`;
+  const outcomeClass = (outcome: Activity["outcome"]) => ({
+    success: isDark ? "bg-emerald-400/10 text-emerald-300" : "bg-emerald-100 text-emerald-700",
+    denied: isDark ? "bg-amber-400/10 text-amber-300" : "bg-amber-100 text-amber-700",
+    error: "bg-red-500/10 text-red-400",
+    aborted: "bg-red-500/10 text-red-400",
+  }[outcome]);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className={`absolute left-1/4 top-1/4 h-72 w-72 rounded-full blur-3xl ${isDark ? "bg-amber-200/8" : "bg-blue-500/20"}`} />
-        <div className={`absolute bottom-1/4 right-1/4 h-72 w-72 rounded-full blur-3xl ${isDark ? "bg-yellow-100/6" : "bg-purple-500/20"}`} />
-      </div>
-
-      <div
-        className={`relative w-full max-w-5xl rounded-3xl p-7 shadow-2xl backdrop-blur-2xl sm:p-8 ${
-          isDark
-            ? "border border-white/15 bg-zinc-900/60 shadow-black/40"
-            : "border border-black/10 bg-white/80"
-        }`}
-      >
-        <h1 className="mb-8 bg-linear-to-r from-amber-100 via-amber-300 to-yellow-100 bg-clip-text text-center text-4xl font-extrabold text-transparent">
-          Admin Overview
-        </h1>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-12 w-12 animate-spin rounded-full border-2 border-amber-300/20 border-t-amber-300" />
+    <div className="relative min-h-screen px-4 py-10 sm:px-8">
+      <div className="relative mx-auto w-full max-w-6xl">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className={`text-4xl font-extrabold ${isDark ? "text-amber-100" : "text-slate-900"}`}>Admin Overview</h1>
+            <p className={isDark ? "text-slate-400" : "text-slate-600"}>Usage and security activity across Blogify.</p>
           </div>
-        )}
+          <button onClick={() => void loadDashboard()} disabled={loading} className={`rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50 ${isDark ? "border-white/15 bg-white/5 text-slate-200 hover:bg-white/10" : "border-black/10 bg-white text-slate-700 hover:bg-slate-50"}`}>
+            {loading ? "Refreshing…" : "Refresh activity"}
+          </button>
+        </div>
 
-        {error && !loading && (
-          <div className={`mb-4 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-xl ${isDark ? "border-red-500/20 bg-red-500/10 text-red-300" : "border-red-500/25 bg-red-500/10 text-red-700"}`}>
-            {error}
-          </div>
-        )}
+        {error && <div className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-red-400">{error}</div>}
 
-        {!loading && !error && (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            <div className={`rounded-2xl border p-6 shadow-2xl backdrop-blur-2xl transition-transform duration-200 hover:-translate-y-0.5 ${isDark ? "border-white/20 bg-zinc-900/70 hover:border-amber-200/30" : "border-black/10 bg-white/85"}`}>
-              <p className={`text-xs uppercase tracking-widest ${isDark ? "text-slate-400" : "text-slate-500"}`}>Total Users</p>
-              <p className={`mt-3 text-4xl font-extrabold ${isDark ? "text-amber-100" : "text-slate-900"}`}>{totalUsers}</p>
+        <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
+          {[["Total Users", totalUsers], ["Total Posts", totalPosts], ["Avg Posts/User", totalUsers ? (totalPosts / totalUsers).toFixed(1) : "0.0"]].map(([label, value]) => (
+            <div key={label} className={card}>
+              <p className={`text-xs uppercase tracking-widest ${isDark ? "text-slate-400" : "text-slate-500"}`}>{label}</p>
+              <p className={`mt-3 text-4xl font-extrabold ${isDark ? "text-amber-100" : "text-slate-900"}`}>{value}</p>
             </div>
+          ))}
+        </div>
 
-            <div className={`rounded-2xl border p-6 shadow-2xl backdrop-blur-2xl transition-transform duration-200 hover:-translate-y-0.5 ${isDark ? "border-white/20 bg-zinc-900/70 hover:border-amber-200/30" : "border-black/10 bg-white/85"}`}>
-              <p className={`text-xs uppercase tracking-widest ${isDark ? "text-slate-400" : "text-slate-500"}`}>Total Posts</p>
-              <p className={`mt-3 text-4xl font-extrabold ${isDark ? "text-amber-100" : "text-slate-900"}`}>{totalPosts}</p>
-            </div>
-
-            <div className={`rounded-2xl border p-6 shadow-2xl backdrop-blur-2xl transition-transform duration-200 hover:-translate-y-0.5 ${isDark ? "border-white/20 bg-zinc-900/70 hover:border-amber-200/30" : "border-black/10 bg-white/85"}`}>
-              <p className={`text-xs uppercase tracking-widest ${isDark ? "text-slate-400" : "text-slate-500"}`}>Avg Posts/User</p>
-              <p className={`mt-3 text-4xl font-extrabold ${isDark ? "text-amber-100" : "text-slate-900"}`}>{avgPostsPerUser}</p>
+        <section className={`${card} overflow-hidden p-0`}>
+          <div className={`flex items-center justify-between border-b px-6 py-5 ${isDark ? "border-white/10" : "border-black/10"}`}>
+            <div>
+              <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Recent activity</h2>
+              <p className={`text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>Latest API actions, retained for 90 days.</p>
             </div>
           </div>
-        )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-190 text-left text-sm">
+              <thead className={isDark ? "bg-black/20 text-slate-400" : "bg-slate-50 text-slate-600"}>
+                <tr>{["Time", "User", "Action", "Endpoint", "Status", "Duration"].map((heading) => <th key={heading} className="px-5 py-3 font-semibold">{heading}</th>)}</tr>
+              </thead>
+              <tbody className={isDark ? "divide-y divide-white/8" : "divide-y divide-black/8"}>
+                {!loading && activities.length === 0 && <tr><td colSpan={6} className={`px-5 py-10 text-center ${isDark ? "text-slate-400" : "text-slate-500"}`}>No activity has been recorded yet.</td></tr>}
+                {activities.map((activity) => (
+                  <tr key={activity._id} className={isDark ? "hover:bg-white/3" : "hover:bg-slate-50"}>
+                    <td className={`whitespace-nowrap px-5 py-4 ${isDark ? "text-slate-300" : "text-slate-700"}`}>{new Date(activity.createdAt).toLocaleString()}</td>
+                    <td className="px-5 py-4"><p className={isDark ? "text-slate-200" : "text-slate-800"}>{activity.actorName || "Anonymous"}</p><p className="text-xs text-slate-500">{activity.actorRole || "public"}</p></td>
+                    <td className="px-5 py-4 capitalize">{activity.action}</td>
+                    <td className={`max-w-75 truncate px-5 py-4 font-mono text-xs ${isDark ? "text-slate-300" : "text-slate-700"}`} title={activity.path}>{activity.method} {activity.path}</td>
+                    <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${outcomeClass(activity.outcome)}`}>{activity.status} {activity.outcome}</span></td>
+                    <td className="whitespace-nowrap px-5 py-4 text-slate-500">{activity.durationMs.toFixed(1)} ms</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </div>
   );
