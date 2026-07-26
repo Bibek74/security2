@@ -10,6 +10,8 @@ export interface IUser extends Document {
     resetPasswordToken?: string;
     resetPasswordExpires?: Date;
     resetPasswordRequestId?: string;
+    failedLoginAttempts: number;
+    loginBlockedUntil?: Date;
 }
 
 const userSchema = new Schema<IUser>({
@@ -26,7 +28,9 @@ const userSchema = new Schema<IUser>({
     profileImage: { type: String },
     resetPasswordToken: { type: String },
     resetPasswordExpires: { type: Date },
-    resetPasswordRequestId: { type: String }
+    resetPasswordRequestId: { type: String },
+    failedLoginAttempts: { type: Number, default: 0 },
+    loginBlockedUntil: { type: Date }
 }, {
     timestamps: true
 });
