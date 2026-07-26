@@ -23,6 +23,7 @@ adminRouter.use(jwtAuthMiddleware);
 adminRouter.use(isAdmin);
 
 // User management routes
+adminRouter.get("/activity", adminController.getActivity);
 adminRouter.get("/users", adminController.getAllUsers);
 adminRouter.get("/users/:id", adminController.getUserById);
 adminRouter.post("/users", uploadProfilePhoto.single("image"), adminController.createUser);
