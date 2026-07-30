@@ -67,13 +67,14 @@ describe("Auth API More Integration Tests", () => {
         expect(res.body.success).toBe(false);
     });
 
-    it("POST /api/auth/login returns 404 for unknown email", async () => {
+    it("POST /api/auth/login returns generic 401 for unknown email", async () => {
         const res = await request(app).post("/api/auth/login").send({
             email: `missing.${suffix}@example.com`,
             password
         });
 
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe("Invalid email or password");
         expect(res.body.success).toBe(false);
     });
 
@@ -84,6 +85,7 @@ describe("Auth API More Integration Tests", () => {
         });
 
         expect(res.status).toBe(401);
+        expect(res.body.message).toBe("Invalid email or password");
         expect(res.body.success).toBe(false);
     });
 

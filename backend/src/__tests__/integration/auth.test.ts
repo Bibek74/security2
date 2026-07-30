@@ -55,7 +55,7 @@ describe("Auth API Integration Tests", () => {
             expect(response.body.token).toBeDefined();
         });
 
-        it("invalid email should return 404, body.success false", async () => {
+        it("invalid email should return generic 401, body.success false", async () => {
             const response = await request(app)
                 .post("/api/auth/login")
                 .send({
@@ -63,7 +63,7 @@ describe("Auth API Integration Tests", () => {
                     password: testUser.password
                 });
 
-            expect(response.status).toBe(404);
+            expect(response.status).toBe(401);
             expect(response.body.success).toBe(false);
         });
     });
