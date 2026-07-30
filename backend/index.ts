@@ -10,6 +10,7 @@ import { errorHandler } from "./middlewares/errorHandler.js";
 import { DBconnection } from "./db/db.js";
 import { activityLogger } from "./middlewares/activityLogger.js";
 import { logger } from "./utils/logger.js";
+import { csrfProtection } from "./middlewares/csrfProtection.js";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use(cors({
     origin: ["http://localhost:3000", "http://localhost:3001"],
     credentials: true
 }));
+app.use(csrfProtection);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRouter);
