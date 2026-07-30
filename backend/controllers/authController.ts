@@ -13,6 +13,9 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { logger } from "../utils/logger.js";
 
+const INVALID_LOGIN_MESSAGE = "Invalid email or password";
+const DUMMY_PASSWORD_HASH = "$2b$10$ybty49x9cC8r/.7SZ50HUuzGVLsEQ9d9RyS519ksDwQUfn/cU9VYe";
+
 export class AuthController {
     private mailTransporter: nodemailer.Transporter | null = null;
     private readonly maxLoginAttempts = 5;
@@ -126,13 +129,13 @@ export class AuthController {
     // Login Account
     loginUser = async (req: Request, res: Response): Promise<void> => {
         try {
-            // Validate request body
+
             const validatedData = loginSchema.parse(req.body);
             
-            // Check if a user with the provided email exists in the database
             const user = await userModel.findOne({ email: validatedData.email });
             if (!user) {
-                res.status(404).send({ message: "Invalid credentials!", success: false });
+                await bcrypt.compare(validatedData.password, DUMMY_PASSWORD_HASH);
+                res.status(401).send({ message: INVALID_LOGIN_MESSAGE, success: false });
                 return;
             }
 
@@ -217,7 +220,7 @@ export class AuthController {
                 }
 
                 await user.save();
-                res.status(401).send({ message: "Invalid credentials!", success: false });
+                res.status(401).send({ message: INVALID_LOGIN_MESSAGE, success: false });
             }
         } catch (err) {
             res.status(400).send({
