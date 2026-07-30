@@ -21,9 +21,27 @@ const axiosInstance = axios.create({
 
 const requestStartedAt = new WeakMap<object, number>();
 
+const readCookie = (name: string) => document.cookie
+  .split(";")
+  .map((cookie) => cookie.trim().split("="))
+  .find(([key]) => key === name)?.[1];
+
+let csrfRequest: Promise<string> | undefined;
+
+const getCsrfToken = async () => {
+  const existing = readCookie("csrf_token");
+  if (existing) return decodeURIComponent(existing);
+
+  csrfRequest ??= axios
+    .get<{ csrfToken: string }>(`${CLIENT_BASE_URL}/api/auth/csrf-token`, { withCredentials: true })
+    .then((response) => response.data.csrfToken)
+    .finally(() => { csrfRequest = undefined; });
+  return csrfRequest;
+};
+
 // Add request interceptor to include auth token from cookies
 axiosInstance.interceptors.request.use(
-  (config) => {
+  async (config) => {
     requestStartedAt.set(config, Date.now());
     activityLogger.info("api_request_started", {
       method: config.method?.toUpperCase() || "GET",
@@ -42,6 +60,11 @@ axiosInstance.interceptors.request.use(
       
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+
+        const method = config.method?.toUpperCase() || "GET";
+        if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+          config.headers["X-CSRF-Token"] = await getCsrfToken();
+        }
       }
     }
     return config;

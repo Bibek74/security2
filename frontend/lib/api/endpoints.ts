@@ -1,6 +1,7 @@
 //backend routes
 export const API = {
     AUTH: {
+        CSRF_TOKEN: "/api/auth/csrf-token",
         REGISTER: "/api/auth/signup",
         LOGIN: "/api/auth/login",
         FORGOT_PASSWORD: "/api/auth/forgot-password",
