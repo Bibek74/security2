@@ -6,8 +6,10 @@ import authRouter from "../routes/authRoute";
 import profileRouter from "../routes/profileRoute";
 import postRouter from "../routes/postRoute";
 import adminRouter from "../routes/adminRoute";
+import postDownloadRouter from "../routes/postDownloadRoute";
 import { errorHandler } from "../middlewares/errorHandler";
 import { activityLogger } from "../middlewares/activityLogger";
+import { csrfProtection } from "../middlewares/csrfProtection";
 
 dotenv.config();
 
@@ -24,11 +26,14 @@ app.use(
         credentials: true
     })
 );
+app.use(csrfProtection);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRouter);
 app.use("/api/post", postRouter);
 app.use("/api/admin", adminRouter);
+
+app.use("/api/post", postDownloadRouter);
 
 app.use(errorHandler);
 

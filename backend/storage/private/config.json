@@ -1,0 +1,6 @@
+{
+  "database": "mongodb://training-db:27017/blogify",
+  "apiKey": "assignment-fixture-key-7c31b9",
+  "uploadDirectory": "/uploads/posts",
+  "environment": "training"
+}
