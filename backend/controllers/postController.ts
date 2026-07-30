@@ -3,7 +3,31 @@ import userModel from "../models/user.js";
 import postModel from "../models/post.js";
 import { createPostSchema, updatePostSchema } from "../validators/validation.js";
 
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+}[character] as string));
+
 export class PostController {
+    previewPost = (req: Request, res: Response): void => {
+        const content = typeof req.query.content === "string" ? req.query.content : "Post preview";
+        if (/[<>]/.test(content)) {
+            res.status(400).send({
+                success: false,
+                message: "HTML markup is not allowed in post previews"
+            });
+            return;
+        }
+        res.type("html").send(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Blogify Post Preview</title></head>
+<body><main><h1>Blogify Post Preview</h1><article>${escapeHtml(content)}</article></main></body>
+</html>`);
+    };
+
     // New Post
     addNewPost = async (req: Request, res: Response): Promise<void> => {
         try {
